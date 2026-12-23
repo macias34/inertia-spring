@@ -198,6 +198,20 @@ val inertiaVisit: Map<String, String> = mapOf("X-Inertia" to "true")
 
 val inertiaVisitOverXhr: Map<String, String> = inertiaVisit + ("X-Requested-With" to "XMLHttpRequest")
 
+fun holdingOnceProps(keys: String): Map<String, String> = mapOf("X-Inertia-Except-Once-Props" to keys)
+
+fun partialReload(
+    component: String,
+    only: String? = null,
+    except: String? = null,
+    reset: String? = null,
+): Map<String, String> = inertiaVisit + listOfNotNull(
+    "X-Inertia-Partial-Component" to component,
+    only?.let { "X-Inertia-Partial-Data" to it },
+    except?.let { "X-Inertia-Partial-Except" to it },
+    reset?.let { "X-Inertia-Reset" to it },
+)
+
 const val COMPONENT = "TestComponent"
 
 fun testComponentPage(
@@ -215,10 +229,58 @@ fun pageOnFirstVisit(props: PropsBuilder.() -> Unit): ObjectNode = testComponent
 fun pageOnInertiaVisit(props: PropsBuilder.() -> Unit): ObjectNode =
     testComponentPage(headers = inertiaVisit, props = props).page
 
+fun pageOnPartialReload(
+    component: String = COMPONENT,
+    only: String? = null,
+    except: String? = null,
+    reset: String? = null,
+    props: PropsBuilder.() -> Unit,
+): ObjectNode = testComponentPage(
+    headers = partialReload(component = component, only = only, except = except, reset = reset),
+    props = props,
+).page
+
+fun pageWithAUser(
+    component: String = "User/Edit",
+    headers: Map<String, String> = emptyMap(),
+    props: PropsBuilder.() -> Unit,
+): ReceivedResponse = inertiaApp(
+    config = InertiaConfig(rootView = bodyOnlyRootView, version = { "123" }),
+    routes = router {
+        GET("/user/123") { request ->
+            request.inertia(component = component) {
+                put(key = "user", value = mapOf("name" to "Jonathan"))
+                props()
+            }
+        }
+    },
+    visit = { get(path = "/user/123", headers = headers) },
+)
+
+val noon: Instant = Instant.parse("2026-12-06T12:00:00Z")
+
+fun clockStoppedAt(instant: Instant): Clock = object : Clock {
+    override fun now(): Instant = instant
+}
+
+fun pageOnFirstVisitAtNoon(props: PropsBuilder.() -> Unit): ObjectNode = testComponentPage(
+    config = InertiaConfig(rootView = bodyOnlyRootView, clock = clockStoppedAt(noon)),
+    props = props,
+).pageInHtml
+
 fun refusalWhenPutting(putProp: PropsBuilder.() -> Unit): JsonNode = pageOnFirstVisit {
     val refusal = runCatching { putProp() }.exceptionOrNull() as? IllegalArgumentException
     put(key = "refusal", value = refusal?.message)
 }.at("/props/refusal")
+
+class LoadedProps {
+    val names: MutableList<String> = mutableListOf()
+
+    fun <T> track(name: String, value: T): T {
+        names += name
+        return value
+    }
+}
 
 fun MediaType.withoutParameters(): MediaType = MediaType(type, subtype)
 

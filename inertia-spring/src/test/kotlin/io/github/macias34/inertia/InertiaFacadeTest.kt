@@ -45,6 +45,14 @@ class InertiaFacadeTest :
                     answer.header("X-Inertia-Location") shouldBe "https://example.com"
                 }
             }
+
+            When("a handler shares a prop for the page it renders") {
+                val answer = visitNotes { get(path = "/notes/shared", headers = inertiaVisit) }
+
+                Then("the page carries it") {
+                    answer.page.at("/props/appName") shouldBe json("\"Notes\"")
+                }
+            }
         }
 
         Given("code that no request runs") {
@@ -66,4 +74,10 @@ private class FacadeNotesController {
 
     @GetMapping("/notes/away")
     fun away(): ResponseEntity<Void> = Inertia.location("https://example.com")
+
+    @GetMapping("/notes/shared")
+    fun shared(): ResponseEntity<ByteArray> {
+        Inertia.share { put(key = "appName", value = "Notes") }
+        return Inertia.render(component = "Notes/Index")
+    }
 }

@@ -10,6 +10,12 @@ internal object InertiaHeaders {
     const val VERSION = "X-Inertia-Version"
     const val LOCATION = "X-Inertia-Location"
     const val REDIRECT = "X-Inertia-Redirect"
+    const val PARTIAL_COMPONENT = "X-Inertia-Partial-Component"
+    const val PARTIAL_DATA = "X-Inertia-Partial-Data"
+    const val PARTIAL_EXCEPT = "X-Inertia-Partial-Except"
+    const val RESET = "X-Inertia-Reset"
+    const val INFINITE_SCROLL_MERGE_INTENT = "X-Inertia-Infinite-Scroll-Merge-Intent"
+    const val EXCEPT_ONCE_PROPS = "X-Inertia-Except-Once-Props"
 }
 
 internal class InertiaRequest(private val request: HttpServletRequest) {
@@ -45,6 +51,28 @@ internal class InertiaRequest(private val request: HttpServletRequest) {
 
             return referer.takeIf { sameScheme && sameHost && samePort }
         }
+
+    fun propsRequestOf(component: String): PropsRequest = PropsRequest(
+        isInertia = isInertia,
+        partialReload = partialReloadOf(component),
+        resetPaths = pathsIn(InertiaHeaders.RESET),
+        scrollItemsArePrepended = request.getHeader(InertiaHeaders.INFINITE_SCROLL_MERGE_INTENT) == "prepend",
+        loadedOnceProps = pathsIn(InertiaHeaders.EXCEPT_ONCE_PROPS),
+    )
+
+    fun reloadsPartially(component: String): Boolean = request.getHeader(InertiaHeaders.PARTIAL_COMPONENT) == component
+
+    private fun partialReloadOf(component: String): PartialReload? {
+        if (!reloadsPartially(component)) return null
+
+        return PartialReload(
+            only = pathsIn(InertiaHeaders.PARTIAL_DATA),
+            except = pathsIn(InertiaHeaders.PARTIAL_EXCEPT),
+        )
+    }
+
+    private fun pathsIn(header: String): List<String> =
+        request.getHeader(header).orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }
 }
 
 private fun uriOrNull(text: String): URI? = try {
@@ -67,3 +95,43 @@ private const val HTTPS_DEFAULT_PORT = 443
 private const val PORT_NOT_GIVEN = -1
 
 private val defaultPorts = mapOf("http" to HTTP_DEFAULT_PORT, "https" to HTTPS_DEFAULT_PORT)
+
+internal class PropsRequest(
+    val isInertia: Boolean,
+    val partialReload: PartialReload?,
+    val resetPaths: List<String>,
+    val scrollItemsArePrepended: Boolean,
+    private val loadedOnceProps: List<String>,
+) {
+    fun clientAlreadyLoaded(path: String, once: Once): Boolean =
+        once.letsTheClientKeepIt() && once.keyAt(path) in loadedOnceProps
+}
+
+internal class PartialReload(private val only: List<String>, private val except: List<String>) {
+    fun wants(path: String): Boolean {
+        val asksForEverything = only.isEmpty()
+        val asksForItOrWhatHoldsIt = only.any { path.isSameOrInside(it) }
+        val asksForSomethingInsideIt = only.any { it.isInside(path) }
+        val excludesIt = except.any { path.isSameOrInside(it) }
+
+        return (asksForEverything || asksForItOrWhatHoldsIt || asksForSomethingInsideIt) && !excludesIt
+    }
+
+    fun describes(path: String): Boolean {
+        val excludesIt = except.any { path.isSameOrInside(it) }
+
+        return asksForAllOf(path) && !excludesIt
+    }
+
+    fun mayLeaveOutSomethingInside(path: String): Boolean {
+        val excludesSomethingInsideIt = except.any { it.isInside(path) }
+
+        return !asksForAllOf(path) || excludesSomethingInsideIt
+    }
+
+    private fun asksForAllOf(path: String): Boolean = only.isEmpty() || only.any { path.isSameOrInside(it) }
+}
+
+private fun String.isInside(parent: String): Boolean = startsWith("$parent.")
+
+private fun String.isSameOrInside(parent: String): Boolean = this == parent || isInside(parent)

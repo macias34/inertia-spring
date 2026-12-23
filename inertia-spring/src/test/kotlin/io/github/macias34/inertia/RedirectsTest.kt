@@ -257,6 +257,33 @@ class RedirectsTest :
                     previousUrl shouldBe "http://localhost/initial"
                 }
             }
+
+            When("Inertia visits /users, then reloads the users of /users?page=2") {
+                val previousUrl = previousUrlAfter {
+                    get(path = "/users", headers = inertiaVisitOverXhr)
+                    get(
+                        path = "/users?page=2",
+                        headers = inertiaVisitOverXhr + partialReload(component = "Users/Index", only = "users"),
+                    )
+                }
+
+                Then("the previous URL is /users, because a partial reload is not a page the visitor came from") {
+                    previousUrl shouldBe "http://localhost/users"
+                }
+            }
+
+            When("Inertia visits /users with a partial reload of the Dashboard") {
+                val previousUrl = previousUrlAfter {
+                    get(
+                        path = "/users",
+                        headers = inertiaVisitOverXhr + partialReload(component = "Dashboard", only = "users"),
+                    )
+                }
+
+                Then("the previous URL is /users, because the page it got is another component") {
+                    previousUrl shouldBe "http://localhost/users"
+                }
+            }
         }
     })
 

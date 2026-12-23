@@ -185,6 +185,27 @@ class RenderTest :
             }
         }
 
+        Given("a page whose props come from functions") {
+            When("Inertia visits it") {
+                val response = inertiaApp(
+                    routes = router {
+                        GET("/") { request ->
+                            request.inertia(component = "Notes/Index") {
+                                put(key = "notes", value = loadNoteTitles())
+                                put(key = "auth", value = props { put(key = "user", value = loadUser()) })
+                            }
+                        }
+                    },
+                    visit = { get(path = "/", headers = inertiaVisit) },
+                )
+
+                Then("the page holds what the functions loaded, also inside nested props") {
+                    response.page.at("/props/notes") shouldBe json("""["Groceries"]""")
+                    response.page.at("/props/auth") shouldBe json("""{"user":{"name":"Ada"}}""")
+                }
+            }
+        }
+
         Given("a page that puts a lambda as the value of a prop") {
             When("a browser visits it") {
                 val refusal = refusalWhenPutting { put(key = "users", value = { listOf(User(name = "Ada")) }) }
@@ -192,7 +213,7 @@ class RenderTest :
                 Then("putting the prop fails with a message that names its key") {
                     refusal shouldBe StringNode.valueOf(
                         "The Inertia prop users cannot be put: its value is a function, which is never serialized. " +
-                            "Put the value it returns.",
+                            "Put lazy { } to load it with the page, or put the value it returns.",
                     )
                 }
             }
@@ -206,8 +227,121 @@ class RenderTest :
                 Then("putting the prop fails with a message that names its key") {
                     refusal shouldBe StringNode.valueOf(
                         "The Inertia prop users cannot be put: its value is a function, which is never serialized. " +
-                            "Put the value it returns.",
+                            "Put lazy { } to load it with the page, or put the value it returns.",
                     )
+                }
+            }
+        }
+
+        Given("a page whose auth holds a lazily loaded user and a token") {
+            When("a browser visits it") {
+                val response = inertiaApp(
+                    routes = router {
+                        GET("/user/123") { request ->
+                            request.inertia(component = "User/Edit") {
+                                put(
+                                    key = "auth",
+                                    value = props {
+                                        put(key = "user", value = lazy { User(name = "Jonathan") })
+                                        put(key = "token", value = "value")
+                                    },
+                                )
+                            }
+                        }
+                    },
+                    visit = { get("/user/123") },
+                )
+
+                Then("the user is loaded inside auth, next to the token") {
+                    response.pageInHtml.at("/props/auth") shouldBe
+                        json("""{"user":{"name":"Jonathan"},"token":"value"}""")
+                }
+            }
+        }
+
+        Given("a page that puts nested props with named arguments") {
+            When("Inertia visits it") {
+                val response = inertiaApp(
+                    routes = router {
+                        GET("/") { request ->
+                            request.inertia(component = "User/Edit") {
+                                put(key = "auth", value = props { put(key = "user", value = "Ada") })
+                            }
+                        }
+                    },
+                    visit = { get(path = "/", headers = inertiaVisit) },
+                )
+
+                Then("it answers the page with the nested props") {
+                    response.status shouldBe HttpStatus.OK
+                    response.page.at("/props/auth") shouldBe json("""{"user":"Ada"}""")
+                }
+            }
+        }
+
+        Given("a page that puts a lazy prop whose lambda returns nested props") {
+            When("a browser visits it") {
+                val refusal = refusalWhenPutting {
+                    put(key = "auth", value = lazy { props { put(key = "user", value = "Ada") } })
+                }
+
+                Then("putting the prop fails with a message that names its key") {
+                    refusal shouldBe StringNode.valueOf(
+                        "The Inertia prop auth cannot be put: the lambda of lazy { } returns a Prop. " +
+                            "Return a serializable value from it, or put the Prop itself.",
+                    )
+                }
+            }
+        }
+
+        Given("a page with auth, a prop for auth.user.can and a product") {
+            When("Inertia visits it") {
+                val response = inertiaApp(
+                    routes = router {
+                        GET("/products/123") { request ->
+                            request.inertia(component = "User/Edit") {
+                                put(key = "auth", value = mapOf("user" to mapOf("name" to "Jonathan Reinink")))
+                                put(key = "auth.user.can", value = mapOf("do.stuff" to true))
+                                put(key = "product", value = mapOf("name" to "My example product"))
+                            }
+                        }
+                    },
+                    visit = { get(path = "/products/123", headers = inertiaVisit) },
+                )
+
+                Then("the dotted prop is unpacked into auth.user, and its own dotted keys stay as they are") {
+                    response.page.at("/props/auth") shouldBe
+                        json("""{"user":{"name":"Jonathan Reinink","can":{"do.stuff":true}}}""")
+                }
+
+                Then("the dotted key is not sent as a prop of its own") {
+                    response.page.at("/props") shouldNotContainKey "auth.user.can"
+                }
+            }
+        }
+
+        Given("a page whose nested auth holds a dotted key user.can next to user") {
+            When("Inertia visits it") {
+                val response = inertiaApp(
+                    routes = router {
+                        GET("/products/123") { request ->
+                            request.inertia(component = "User/Edit") {
+                                put(
+                                    key = "auth",
+                                    value = props {
+                                        put(key = "user.can", value = mapOf("do.stuff" to true))
+                                        put(key = "user", value = mapOf("name" to "Jonathan Reinink"))
+                                    },
+                                )
+                            }
+                        }
+                    },
+                    visit = { get(path = "/products/123", headers = inertiaVisit) },
+                )
+
+                Then("only top-level dotted keys are unpacked, so user.can stays a key of auth") {
+                    response.page.at("/props/auth") shouldBe
+                        json("""{"user.can":{"do.stuff":true},"user":{"name":"Jonathan Reinink"}}""")
                 }
             }
         }
@@ -261,5 +395,7 @@ private class EditsUserController {
 }
 
 class NoteSummary(val tags: List<String> = emptyList(), val archivedAt: String? = null)
+
+private fun loadNoteTitles(): List<String> = listOf("Groceries")
 
 private fun loadUser(): User = User(name = "Ada")

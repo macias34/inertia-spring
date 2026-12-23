@@ -15,6 +15,10 @@ public object Inertia {
     ): ResponseEntity<ByteArray> =
         currentRequest("render").inertia(component = component, status = status, props = props)
 
+    public fun share(block: PropsBuilder.() -> Unit) {
+        currentRequest("share").inertiaShare(block)
+    }
+
     public fun back(): ResponseEntity<Void> = currentRequest("back").redirectBack()
 
     public fun location(url: String): ResponseEntity<Void> = currentRequest("location").inertiaLocation(url)

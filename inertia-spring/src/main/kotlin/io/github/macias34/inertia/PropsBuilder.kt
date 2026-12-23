@@ -1,38 +1,68 @@
 package io.github.macias34.inertia
 
-import tools.jackson.core.type.TypeReference
-import tools.jackson.databind.JavaType
-import tools.jackson.databind.JsonNode
-import tools.jackson.databind.json.JsonMapper
-import java.util.Optional
+public class PropsBuilder @PublishedApi internal constructor() {
+    internal val props: LinkedHashMap<String, Prop> = LinkedHashMap()
 
-public class PropsBuilder internal constructor() {
-    internal val props: LinkedHashMap<String, PropValue> = LinkedHashMap()
+    public fun put(key: String, value: Prop) {
+        val refusal = value.refusal
+        require(refusal == null) { "The Inertia prop $key cannot be put: $refusal" }
+
+        props[key] = value
+    }
 
     public inline fun <reified T> put(key: String, value: T) {
-        put(key = key, type = object : TypeReference<T>() {}, value = value)
+        put(key = key, value = valueProp(value))
     }
 
-    @PublishedApi
-    internal fun <T> put(key: String, type: TypeReference<T>, value: T) {
-        val valueIsAFunction = value is Function<*>
-        require(!valueIsAFunction) {
-            "The Inertia prop $key cannot be put: its value is a function, which is never serialized. " +
-                "Put the value it returns."
-        }
+    public inline fun <reified T> lazy(noinline value: () -> T): Prop =
+        lambdaProp(factory = "lazy", value = value, loading = PropLoading.WithThePage)
 
-        props[key] = PropValue(type = type, value = value)
+    public inline fun <reified T> optional(noinline value: () -> T): Prop =
+        lambdaProp(factory = "optional", value = value, loading = PropLoading.Optional)
+
+    public fun always(value: Prop): Prop = value.withAspects { copy(loading = PropLoading.Always) }
+
+    public inline fun <reified T> always(value: T): Prop = valueProp(value = value, loading = PropLoading.Always)
+
+    public inline fun <reified T> always(noinline value: () -> T): Prop =
+        lambdaProp(factory = "always", value = value, loading = PropLoading.Always)
+
+    public inline fun <reified T> deferred(group: String = "default", noinline value: () -> T): Prop =
+        lambdaProp(factory = "deferred", value = value, loading = PropLoading.Deferred(group))
+
+    public fun merge(value: Prop): Prop = value.merge()
+
+    public inline fun <reified T> merge(value: T): Prop = valueProp(value).merge()
+
+    public inline fun <reified T> merge(noinline value: () -> T): Prop =
+        lambdaProp(factory = "merge", value = value, loading = PropLoading.WithThePage).merge()
+
+    public fun deepMerge(value: Prop): Prop = value.deepMerge()
+
+    public inline fun <reified T> deepMerge(value: T): Prop = valueProp(value).deepMerge()
+
+    public inline fun <reified T> deepMerge(noinline value: () -> T): Prop =
+        lambdaProp(factory = "deepMerge", value = value, loading = PropLoading.WithThePage).deepMerge()
+
+    public fun scroll(value: Prop, metadata: ScrollMetadata, wrapper: String = "data"): Prop = value.withAspects {
+        copy(merging = merging.copy(isOn = true), scroll = Scroll(metadata = metadata, wrapper = wrapper))
     }
-}
 
-internal class PropValue(private val type: TypeReference<*>, private val value: Any?) {
-    fun encode(jsonMapper: JsonMapper): JsonNode =
-        jsonMapper.encode(value = value, staticType = jsonMapper.typeFactory.constructType(type))
-}
+    public inline fun <reified T> scroll(value: T, metadata: ScrollMetadata, wrapper: String = "data"): Prop =
+        scroll(value = valueProp(value), metadata = metadata, wrapper = wrapper)
 
-internal fun JsonMapper.encode(value: Any?, staticType: JavaType): JsonNode {
-    val staticTypeIsAContainerOrOptional =
-        staticType.isContainerType || staticType.isTypeOrSubTypeOf(Optional::class.java)
+    public inline fun <reified T> scroll(
+        noinline value: () -> T,
+        metadata: ScrollMetadata,
+        wrapper: String = "data",
+    ): Prop = scroll(
+        value = lambdaProp(factory = "scroll", value = value, loading = PropLoading.WithThePage),
+        metadata = metadata,
+        wrapper = wrapper,
+    )
 
-    return if (staticTypeIsAContainerOrOptional) writerFor(staticType).valueToTree(value) else valueToTree(value)
+    public inline fun <reified T> once(noinline value: () -> T): Prop =
+        lambdaProp(factory = "once", value = value, loading = PropLoading.WithThePage).once()
+
+    public inline fun props(block: PropsBuilder.() -> Unit): Prop = nestedProp(PropsBuilder().apply(block))
 }

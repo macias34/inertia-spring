@@ -57,12 +57,15 @@ complexity:
     # A Kotest spec is one block that holds all its cases.
     excludes: ['**/test/**']
   LongParameterList:
+    # InertiaConfig takes each setting as a constructor parameter with a default, so an app names only what it changes.
+    # PageObject mirrors the wire format: the Inertia protocol decides how many fields the page object has.
     # A test helper names every part of a request a case may set, each with a default.
-    excludes: ['**/test/**']
+    excludes: ['**/test/**', '**/InertiaConfig.kt', '**/PageObject.kt']
   TooManyFunctions:
+    # PropsBuilder and Prop hold one function per kind of prop.
     # InertiaResponse overrides every servlet method through which an answer can start.
     # Specs and fixtures hold one helper per scenario.
-    excludes: ['**/test/**', '**/InertiaResponse.kt']
+    excludes: ['**/test/**', '**/PropsBuilder.kt', '**/Prop.kt', '**/InertiaResponse.kt']
   NamedArguments:
     # Calls with two or more arguments name them, so a call reads without opening the declaration.
     active: true

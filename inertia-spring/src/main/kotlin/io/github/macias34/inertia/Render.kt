@@ -8,7 +8,6 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.servlet.function.ServerRequest
 import org.springframework.web.servlet.function.ServerResponse
 import tools.jackson.databind.node.JsonNodeFactory
-import tools.jackson.databind.node.ObjectNode
 
 private val htmlInUtf8 = MediaType(MediaType.TEXT_HTML, Charsets.UTF_8)
 
@@ -52,19 +51,40 @@ internal fun HttpServletRequest.renderPage(
 ): RenderedPage {
     val config = inertiaConfig
     val visit = InertiaRequest(this)
+    val options = inertiaOptions
     val pageProps = PropsBuilder()
     pageProps.props()
 
+    val resolved = PropsResolver(
+        jsonMapper = config.jsonMapper,
+        request = visit.propsRequestOf(component),
+        clock = config.clock,
+    ).resolve(
+        sharedByApp = sharedByApp(config),
+        sharedByCall = options.shared,
+        props = pageProps.props,
+    )
+    val metadata = resolved.metadata
+    val preservesBigIntegers = options.preservesBigIntegers ?: config.preserveBigIntegers
     val page = PageObject(
         component = component,
-        props = propsEveryPageHas().setAll(pageProps.props.mapValues { (_, prop) -> prop.encode(config.jsonMapper) }),
+        props = if (preservesBigIntegers) resolved.props.withBigIntegersMarked() else resolved.props,
         url = config.url(this),
         version = config.version(this),
-        sharedProps = propsEveryPageHas().propertyNames().toList(),
-        encryptHistory = inertiaOptions.encryptsHistory ?: config.encryptHistory,
+        sharedProps = resolved.sharedProps,
+        mergeProps = metadata.mergeProps,
+        prependProps = metadata.prependProps,
+        deepMergeProps = metadata.deepMergeProps,
+        matchPropsOn = metadata.matchPropsOn,
+        deferredProps = metadata.deferredProps,
+        rescuedProps = metadata.rescuedProps,
+        scrollProps = metadata.scrollProps,
+        onceProps = metadata.onceProps,
+        preserveBigIntegers = preservesBigIntegers,
+        encryptHistory = options.encryptsHistory ?: config.encryptHistory,
     )
 
-    rememberAsPreviousUrl()
+    rememberAsPreviousUrl(component)
     if (visit.isInertia) {
         return RenderedPage(
             status = status,
@@ -83,4 +103,9 @@ internal fun HttpServletRequest.renderPage(
     )
 }
 
-private fun propsEveryPageHas(): ObjectNode = objectNodeOf(mapOf("errors" to JsonNodeFactory.instance.objectNode()))
+private fun HttpServletRequest.sharedByApp(config: InertiaConfig): Map<String, Prop> {
+    val shared = PropsBuilder()
+    shared.put(key = "errors", value = shared.always(JsonNodeFactory.instance.objectNode()))
+    config.share(shared, this)
+    return shared.props
+}
