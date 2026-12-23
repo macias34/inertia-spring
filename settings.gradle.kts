@@ -11,4 +11,10 @@ dependencyResolutionManagement {
     }
 }
 
-include("inertia-spring", "inertia-spring-vite", "inertia-spring-boot-starter", "conformance")
+include(
+    "inertia-spring",
+    "inertia-spring-vite",
+    "inertia-spring-boot-starter",
+    "conformance",
+    "examples:gallery",
+)

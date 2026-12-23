@@ -1,0 +1,13 @@
+.git
+.idea
+docs
+**/.gradle
+**/.kotlin
+**/build
+**/node_modules
+**/dist
+**/dist-ssr
+**/test-results
+**/playwright-report
+**/.env*
+**/*.log

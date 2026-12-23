@@ -4,3 +4,8 @@ build/
 .kotlin/
 .DS_Store
 docs/superpowers/
+node_modules/
+test-results/
+playwright-report/
+examples/gallery/frontend/dist/
+examples/gallery/frontend/dist-ssr/

@@ -1,0 +1,107 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+
+  --color-canvas: #08090a;
+  --color-panel: #0f1011;
+  --color-raised: #141516;
+  --color-overlay: #191a1b;
+  --color-control: #232326;
+
+  --color-line: #23252a;
+  --color-line-strong: #34343a;
+
+  --color-fg: #f7f8f8;
+  --color-fg-secondary: #d0d6e0;
+  --color-fg-tertiary: #8a8f98;
+  --color-fg-quaternary: #62666d;
+
+  --color-accent: #5e6ad2;
+  --color-accent-hover: #6e79d6;
+  --color-focus: #7170ff;
+  --color-success: #4cb782;
+  --color-warning: #e2b44f;
+  --color-danger: #eb5757;
+
+  --text-*: initial;
+  --text-micro: 11px;
+  --text-micro--line-height: 16px;
+  --text-mini: 12px;
+  --text-mini--line-height: 18px;
+  --text-small: 13px;
+  --text-small--line-height: 20px;
+  --text-regular: 15px;
+  --text-regular--line-height: 24px;
+  --text-title: 22px;
+  --text-title--line-height: 28px;
+  --text-title--letter-spacing: -0.018em;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 510;
+  --font-weight-semibold: 590;
+
+  --radius-*: initial;
+  --radius-small: 4px;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+
+  --font-sans: 'Inter Variable', 'SF Pro Display', -apple-system, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --animate-arrive: arrive 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-breathe: breathe 1.4s ease-in-out infinite;
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes breathe {
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-fg);
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--color-accent), transparent 55%);
+}
+
+@utility focus-ring {
+  outline: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

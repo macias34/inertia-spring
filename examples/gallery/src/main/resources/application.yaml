@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:gallery
+  jpa:
+    hibernate:
+      ddl-auto: create
+    open-in-view: false
+
+gallery:
+  visitor-notes:
+    deleted-every: 15m
+
+inertia:
+  ssr:
+    enabled: ${INERTIA_SSR:false}
+  vite:
+    dev-server-url: ${VITE_DEV_SERVER_URL:}
+
+server:
+  compression:
+    enabled: true
+  servlet:
+    session:
+      tracking-modes: cookie
