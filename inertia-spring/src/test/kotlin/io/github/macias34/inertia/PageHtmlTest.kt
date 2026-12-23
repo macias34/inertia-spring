@@ -87,4 +87,44 @@ class PageHtmlTest :
                 }
             }
         }
+
+        Given("a page object that was not rendered on the server") {
+            val page = PageHtml("""{"component":"Foo/Bar","props":{"foo":"bar"},"url":"/test","version":""}""")
+
+            When("its head is rendered") {
+                val head = page.head
+
+                Then("it is empty") {
+                    head shouldBe ""
+                }
+            }
+        }
+
+        Given("a page object that the SSR server rendered") {
+            val page = PageHtml(
+                pageObject = """{"component":"Foo/Bar","props":{"foo":"bar"},"url":"/test","version":""}""",
+                serverRendered = exampleSsrResponse,
+            )
+
+            When("its body is rendered") {
+                val body = page.body()
+
+                Then("it is the body from the server, in place of the script and the root element") {
+                    body shouldBe "<p>This is some example SSR content</p>"
+                }
+            }
+
+            When("its head is rendered") {
+                val head = page.head
+
+                Then("it holds the head elements from the server") {
+                    head shouldBe "<meta charset=\"UTF-8\" />\n<title inertia>Example SSR Title</title>\n"
+                }
+            }
+        }
     })
+
+private val exampleSsrResponse = SsrResponse(
+    head = "<meta charset=\"UTF-8\" />\n<title inertia>Example SSR Title</title>\n",
+    body = "<p>This is some example SSR content</p>",
+)

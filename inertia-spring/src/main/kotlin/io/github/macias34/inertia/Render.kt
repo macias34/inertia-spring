@@ -99,13 +99,23 @@ internal fun HttpServletRequest.renderPage(
         )
     }
 
-    val html = config.rootView.render(request = this, page = PageHtml(page.encode()))
+    val html = config.rootView.render(
+        request = this,
+        page = PageHtml(pageObject = page.encode(), serverRendered = renderedOnTheServer(page = page, config = config)),
+    )
     return RenderedPage(
         status = status,
         contentType = htmlInUtf8,
         isInertiaAnswer = false,
         body = html.toByteArray(Charsets.UTF_8),
     )
+}
+
+private fun HttpServletRequest.renderedOnTheServer(page: PageObject, config: InertiaConfig): SsrResponse? {
+    val gateway = config.ssr ?: return null
+    val routeRendersInTheBrowser = inertiaOptions.rendersWithoutSsr
+
+    return if (routeRendersInTheBrowser) null else gateway.dispatch(page = page.toObjectNode(), request = this)
 }
 
 private fun HttpServletRequest.sharedByApp(config: InertiaConfig): Map<String, Prop> {

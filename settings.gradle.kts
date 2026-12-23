@@ -11,4 +11,4 @@ dependencyResolutionManagement {
     }
 }
 
-include("inertia-spring")
+include("inertia-spring", "inertia-spring-vite")

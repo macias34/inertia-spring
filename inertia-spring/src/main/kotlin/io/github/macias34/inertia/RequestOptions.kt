@@ -7,6 +7,7 @@ internal class RequestOptions {
     val shared: MutableList<Pair<String, Prop>> = mutableListOf()
     var encryptsHistory: Boolean? = null
     var preservesBigIntegers: Boolean? = null
+    var rendersWithoutSsr: Boolean = false
 }
 
 internal val HttpServletRequest.inertiaOptions: RequestOptions

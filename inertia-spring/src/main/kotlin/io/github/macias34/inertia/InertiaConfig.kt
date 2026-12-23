@@ -15,6 +15,7 @@ public class InertiaConfig(
     public val preserveBigIntegers: Boolean = false,
     public val allErrors: Boolean = false,
     public val storePreviousUrl: Boolean = false,
+    public val ssr: SsrGateway? = null,
     public val clock: Clock = Clock.System,
     public val jsonMapper: JsonMapper = defaultJsonMapper(),
     public val validator: SmartValidator? = null,
