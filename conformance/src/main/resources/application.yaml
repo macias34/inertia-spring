@@ -1,0 +1,28 @@
+server:
+  # The port the Playwright config of inertiajs/inertia gives the React test app; run-specs.sh passes it as PORT.
+  port: ${PORT:13716}
+  tomcat:
+    # Express takes the characters a browser leaves unencoded in a query, such as the brackets of a[0]=b.
+    relaxed-query-chars: ['[', ']', '{', '}', '|', '^', '`', '"', '<', '>', '\']
+
+spring:
+  main:
+    # Playwright waits for the server's own banner once it has warmed up, so Spring's banner would only add noise.
+    banner-mode: off
+  threads:
+    virtual:
+      # Routes sleep to imitate slow pages, as the Express server does; virtual threads keep those waits cheap.
+      enabled: true
+  mvc:
+    formcontent:
+      filter:
+        # The Express-style parser reads PUT, PATCH and DELETE form bodies itself.
+        enabled: false
+  servlet:
+    multipart:
+      # Express's upload limit.
+      max-file-size: 50MB
+      # Express's upload limit.
+      max-request-size: 50MB
+      # Parts are parsed only when a route reads them, so a JSON-only route answers 415 by its type alone.
+      resolve-lazily: true

@@ -49,6 +49,12 @@ style:
     # A test stands in for the app's loader with a function that returns a fixed value.
     excludes: ['**/test/**']
 
+performance:
+  SpreadOperator:
+    # The conformance server's main spreads the command-line arguments once into Spring; tests
+    # keep detekt's default exclusion.
+    excludes: ['**/ConformanceApp.kt', '**/test/**']
+
 complexity:
   LargeClass:
     # A Kotest spec lists every case of one feature.

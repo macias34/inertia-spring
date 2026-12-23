@@ -1,0 +1,4 @@
+live.spec.ts # live props are not part of inertia-spring 0.1
+echo-transport.spec.ts # broadcasting through Laravel Echo for live props is not part of inertia-spring 0.1
+socket-id.spec.ts # the X-Socket-Id header belongs to broadcasting, not part of inertia-spring 0.1
+svelte.spec.ts # another adapter: every test in it skips itself unless PACKAGE=svelte
