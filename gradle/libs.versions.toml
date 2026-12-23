@@ -18,6 +18,11 @@ jakarta-servlet-api = { module = "jakarta.servlet:jakarta.servlet-api" }
 hibernate-validator = { module = "org.hibernate.validator:hibernate-validator" }
 # Not in the Spring Boot BOM; Hibernate Validator 9 needs Jakarta EL 6.
 expressly = { module = "org.glassfish.expressly:expressly", version = "6.0.0" }
+spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
+spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
+spring-boot-autoconfigure = { module = "org.springframework.boot:spring-boot-autoconfigure" }
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-boot-webmvc-test = { module = "org.springframework.boot:spring-boot-webmvc-test" }
 logback-classic = { module = "ch.qos.logback:logback-classic" }
 
 kotest-runner-junit6 = { module = "io.kotest:kotest-runner-junit6", version.ref = "kotest" }

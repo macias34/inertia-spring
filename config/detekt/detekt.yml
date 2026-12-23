@@ -59,7 +59,9 @@ complexity:
   LongParameterList:
     # InertiaConfig takes each setting as a constructor parameter with a default, so an app names only what it changes.
     # PageObject mirrors the wire format: the Inertia protocol decides how many fields the page object has.
+    # InertiaProperties binds one constructor parameter per property of inertia.*, as Spring Boot binds a Kotlin class.
     # A test helper names every part of a request a case may set, each with a default.
+    allowedConstructorParameters: 8
     excludes: ['**/test/**', '**/InertiaConfig.kt', '**/PageObject.kt']
   TooManyFunctions:
     # PropsBuilder and Prop hold one function per kind of prop.
