@@ -1,0 +1,65 @@
+# Overrides of the default detekt config (buildUponDefaultConfig = true in each library's build.gradle.kts).
+
+potential-bugs:
+  IgnoredReturnValue:
+    # shouldBe and shouldBeInstanceOf return the checked value, which a test does not need.
+    ignoreFunctionCall:
+      - 'io.kotest.matchers.shouldBe'
+      - 'io.kotest.matchers.types.shouldBeInstanceOf'
+
+style:
+  AbstractClassCanBeConcreteClass:
+    # A base spec must stay abstract: Kotest runs every concrete spec class it finds.
+    excludes: ['**/test/**']
+  ForbiddenComment:
+    # Names carry the meaning, so code has no explanatory comments.
+    comments:
+      - value: '.*'
+        reason: 'Names carry the meaning.'
+  ForbiddenImport:
+    # No runtime reflection in the libraries. Tests may use it.
+    active: true
+    excludes: ['**/test/**']
+    forbiddenImports:
+      - value: 'kotlin.reflect.full.*'
+        reason: 'No runtime reflection in the libraries'
+      - value: 'kotlin.reflect.jvm.*'
+        reason: 'No runtime reflection in the libraries'
+      - value: 'java.lang.reflect.*'
+        reason: 'No runtime reflection in the libraries'
+  ForbiddenMethodCall:
+    # No runtime reflection in the libraries. Tests may use it.
+    active: true
+    excludes: ['**/test/**']
+    methods:
+      - value: 'java.lang.Class.forName'
+        reason: 'No runtime reflection in the libraries'
+      - value: 'java.lang.Class.getDeclaredMethods'
+        reason: 'No runtime reflection in the libraries'
+      - value: 'java.lang.Class.getDeclaredFields'
+        reason: 'No runtime reflection in the libraries'
+      - value: 'java.lang.Class.getDeclaredConstructors'
+        reason: 'No runtime reflection in the libraries'
+      - value: 'java.lang.reflect.Proxy.newProxyInstance'
+        reason: 'No runtime reflection in the libraries'
+  FunctionOnlyReturningConstant:
+    # A test stands in for the app's loader with a function that returns a fixed value.
+    excludes: ['**/test/**']
+
+complexity:
+  LargeClass:
+    # A Kotest spec lists every case of one feature.
+    excludes: ['**/test/**']
+  LongMethod:
+    # A Kotest spec is one block that holds all its cases.
+    excludes: ['**/test/**']
+  LongParameterList:
+    # A test helper names every part of a request a case may set, each with a default.
+    excludes: ['**/test/**']
+  TooManyFunctions:
+    # Specs and fixtures hold one helper per scenario.
+    excludes: ['**/test/**']
+  NamedArguments:
+    # Calls with two or more arguments name them, so a call reads without opening the declaration.
+    active: true
+    allowedArguments: 1
