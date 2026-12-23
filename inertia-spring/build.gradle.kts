@@ -23,6 +23,17 @@ kotlin {
 }
 
 dependencies {
+    api(platform(libs.spring.boot.dependencies))
+    api(libs.spring.webmvc)
+    // Props are written with the app's JsonMapper, a part of InertiaConfig.
+    api(libs.jackson.databind)
+    implementation(libs.jackson.module.kotlin)
+    // The servlet container of the app provides the servlet API.
+    compileOnly(libs.jakarta.servlet.api)
+
+    testImplementation(libs.spring.test)
+    testImplementation(libs.jakarta.servlet.api)
+    testImplementation(libs.logback.classic)
     testImplementation(libs.kotest.runner.junit6)
     testImplementation(libs.kotest.assertions.core)
 }

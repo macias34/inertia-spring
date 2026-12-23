@@ -4,8 +4,17 @@ kotest = "6.2.7"
 detekt = "2.0.0-alpha.6"
 spotless = "8.12.0"
 ktlint = "1.8.0"
+spring-boot = "4.2.0"
 
 [libraries]
+spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+jackson-databind = { module = "tools.jackson.core:jackson-databind" }
+jackson-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin" }
+spring-webmvc = { module = "org.springframework:spring-webmvc" }
+spring-test = { module = "org.springframework:spring-test" }
+jakarta-servlet-api = { module = "jakarta.servlet:jakarta.servlet-api" }
+logback-classic = { module = "ch.qos.logback:logback-classic" }
+
 kotest-runner-junit6 = { module = "io.kotest:kotest-runner-junit6", version.ref = "kotest" }
 kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
 

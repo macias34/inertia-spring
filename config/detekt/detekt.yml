@@ -42,6 +42,9 @@ style:
         reason: 'No runtime reflection in the libraries'
       - value: 'java.lang.reflect.Proxy.newProxyInstance'
         reason: 'No runtime reflection in the libraries'
+  ForbiddenVoid:
+    # Spring MVC types an answer without a body as ResponseEntity<Void> (the redirects for controllers).
+    ignoreUsageInGenerics: true
   FunctionOnlyReturningConstant:
     # A test stands in for the app's loader with a function that returns a fixed value.
     excludes: ['**/test/**']
@@ -57,8 +60,9 @@ complexity:
     # A test helper names every part of a request a case may set, each with a default.
     excludes: ['**/test/**']
   TooManyFunctions:
+    # InertiaResponse overrides every servlet method through which an answer can start.
     # Specs and fixtures hold one helper per scenario.
-    excludes: ['**/test/**']
+    excludes: ['**/test/**', '**/InertiaResponse.kt']
   NamedArguments:
     # Calls with two or more arguments name them, so a call reads without opening the declaration.
     active: true
