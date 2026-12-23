@@ -11,7 +11,8 @@ internal fun HttpServletRequest.rememberAsPreviousUrl(component: String) {
     val session = getSession(false) ?: return
     val visit = InertiaRequest(this)
     val isAGet = method == HttpMethod.GET.name()
-    val isAPageToComeBackTo = isAGet && !visit.isPrefetch
+    val isPrecognitive = getHeader(PRECOGNITION) == "true"
+    val isAPageToComeBackTo = isAGet && !visit.isPrefetch && !isPrecognitive
     val loadsAWholePage = !visit.isInertia && !visit.isXmlHttpRequest
     val reloadsPartsOfThisPage = visit.reloadsPartially(component)
     val visitsAPageOverXhr = visit.isInertia && visit.isXmlHttpRequest && !reloadsPartsOfThisPage
@@ -20,3 +21,5 @@ internal fun HttpServletRequest.rememberAsPreviousUrl(component: String) {
     val remembersIt = isAPageToComeBackTo && (loadsAWholePage || visitOverXhrIsRemembered)
     if (remembersIt) session.setAttribute(PREVIOUS_URL, visit.fullUrl)
 }
+
+private const val PRECOGNITION = "Precognition"

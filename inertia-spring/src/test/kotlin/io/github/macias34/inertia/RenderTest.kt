@@ -346,6 +346,33 @@ class RenderTest :
             }
         }
 
+        Given(
+            "a page that preserves big integers, clears and encrypts the history, flashes and preserves the fragment",
+        ) {
+            When("a browser visits it for the first time") {
+                val response = userEditPage(
+                    beforeRendering = {
+                        inertiaPreserveBigIntegers()
+                        inertiaClearHistory()
+                        inertiaEncryptHistory()
+                        inertiaFlash(key = "message", value = "Saved")
+                        inertiaPreserveFragment()
+                    },
+                ) { put(key = "foo", value = once { "bar" }) }
+
+                Then("the HTML holds every flag after the metadata, in Laravel's order") {
+                    response.body shouldBe
+                        """<script data-page="app" type="application/json">""" +
+                        """{"component":"User\/Edit","props":{"errors":{},"foo":"bar"},""" +
+                        """"url":"\/user\/123","version":"123","sharedProps":["errors"],""" +
+                        """"onceProps":{"foo":{"prop":"foo","expiresAt":null}},""" +
+                        """"preserveBigIntegers":true,"clearHistory":true,"encryptHistory":true,""" +
+                        """"flash":{"message":"Saved"},"preserveFragment":true}""" +
+                        """</script><div id="app"></div>"""
+                }
+            }
+        }
+
         Given("an app whose asset version comes from a function") {
             When("Inertia visits a page with that version") {
                 val version = "f445bd0a2c393a5af14fc677f59980a9"

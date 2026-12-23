@@ -109,7 +109,18 @@ internal class InertiaResponse(private val request: HttpServletRequest, response
         answerIsPrepared = true
 
         varyOnInertia()
+        placeTheClientIsSentTo()?.let { location -> request.saveFlashFor(location = location, response = this) }
         if (visit.isInertia) adaptTheAnswerForTheClient()
+    }
+
+    private fun placeTheClientIsSentTo(): String? {
+        val location = getHeader(HttpHeaders.LOCATION)
+        val inertiaLocation = getHeader(InertiaHeaders.LOCATION)
+        val redirects = status in redirectStatuses
+        val sendsTheClientToALocation = status == SC_CONFLICT && inertiaLocation != null
+        val sendsTheClientAway = redirects || sendsTheClientToALocation
+
+        return if (sendsTheClientAway) location ?: inertiaLocation else null
     }
 
     private fun adaptTheAnswerForTheClient() {

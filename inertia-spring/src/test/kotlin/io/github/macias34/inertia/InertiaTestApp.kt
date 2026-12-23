@@ -29,6 +29,7 @@ import org.springframework.web.servlet.FlashMapManager
 import org.springframework.web.servlet.HandlerExceptionResolver
 import org.springframework.web.servlet.config.annotation.DelegatingWebMvcConfiguration
 import org.springframework.web.servlet.function.RouterFunction
+import org.springframework.web.servlet.function.ServerRequest
 import org.springframework.web.servlet.function.ServerResponse
 import org.springframework.web.servlet.function.router
 import tools.jackson.databind.JsonNode
@@ -63,6 +64,9 @@ class Sent(
     val path: String = "/",
     val headers: Map<String, String> = emptyMap(),
     val json: String? = null,
+    val contentType: String? = null,
+    val body: ByteArray? = null,
+    val cookies: Map<String, String> = emptyMap(),
 )
 
 class ReceivedResponse(
@@ -115,6 +119,9 @@ class Visitor(private val mockMvc: MockMvc, private val session: MockHttpSession
             request.contentType(MediaType.APPLICATION_JSON)
             request.content(json)
         }
+        sent.contentType?.let { request.contentType(it) }
+        sent.body?.let { request.content(it) }
+        sent.cookies.forEach { (name, value) -> request.cookie(Cookie(name, value)) }
         session?.let { request.session(it) }
         return request
     }
@@ -137,17 +144,24 @@ fun <T> inertiaApp(
     config: InertiaConfig = InertiaConfig(rootView = bodyOnlyRootView),
     routes: RouterFunction<ServerResponse>? = null,
     controllers: List<Any> = emptyList(),
+    resolvers: List<HandlerExceptionResolver> = emptyList(),
     filtersBefore: List<Filter> = emptyList(),
+    filtersAfter: List<Filter> = emptyList(),
     registersInertiaFilter: Boolean = true,
     keepsASession: Boolean = false,
+    flashMapManager: FlashMapManager? = null,
+    beans: GenericWebApplicationContext.() -> Unit = {},
     visit: Visitor.() -> T,
 ): T {
     val context = webApplicationContextOf(
         routes = routes,
         controllers = controllers,
+        resolvers = resolvers,
+        flashMapManager = flashMapManager,
+        beans = beans,
     )
     val inertiaFilters = if (registersInertiaFilter) listOf(InertiaFilter(config)) else emptyList()
-    val filters = filtersBefore + inertiaFilters
+    val filters = filtersBefore + inertiaFilters + filtersAfter
     val mockMvc = MockMvcBuilders.webAppContextSetup(context)
         .addFilters<DefaultMockMvcBuilder>(*filters.toTypedArray())
         .build()
@@ -184,12 +198,21 @@ fun failedAnswerOf(routes: RouterFunction<ServerResponse>, sent: Sent): FailedAn
 private fun webApplicationContextOf(
     routes: RouterFunction<ServerResponse>?,
     controllers: List<Any>,
+    resolvers: List<HandlerExceptionResolver>,
+    flashMapManager: FlashMapManager?,
+    beans: GenericWebApplicationContext.() -> Unit,
 ): GenericWebApplicationContext {
     val context = GenericWebApplicationContext(MockServletContext())
     AnnotationConfigUtils.registerAnnotationConfigProcessors(context)
     context.registerBean(DelegatingWebMvcConfiguration::class.java, Supplier { DelegatingWebMvcConfiguration() })
     routes?.let { context.registerBean("routes", RouterFunction::class.java, Supplier { it }) }
     controllers.forEach { controller -> context.registerBean(controller.javaClass, Supplier { controller }) }
+    resolvers.forEach { resolver -> context.registerBean(resolver.javaClass, Supplier { resolver }) }
+    flashMapManager?.let { manager ->
+        val bean = Supplier { manager }
+        context.registerBean(DispatcherServlet.FLASH_MAP_MANAGER_BEAN_NAME, FlashMapManager::class.java, bean)
+    }
+    context.beans()
     context.refresh()
     return context
 }
@@ -255,6 +278,22 @@ fun pageWithAUser(
         }
     },
     visit = { get(path = "/user/123", headers = headers) },
+)
+
+fun userEditPage(
+    config: InertiaConfig = InertiaConfig(rootView = bodyOnlyRootView, version = { "123" }),
+    headers: Map<String, String> = emptyMap(),
+    beforeRendering: ServerRequest.() -> Unit = {},
+    props: PropsBuilder.() -> Unit,
+): ReceivedResponse = inertiaApp(
+    config = config,
+    routes = router {
+        GET("/user/123") { request ->
+            request.beforeRendering()
+            request.inertia(component = "User/Edit", props = props)
+        }
+    },
+    visit = { get(path = "/user/123", headers = mapOf("X-Inertia-Version" to "123") + headers) },
 )
 
 val noon: Instant = Instant.parse("2026-12-06T12:00:00Z")

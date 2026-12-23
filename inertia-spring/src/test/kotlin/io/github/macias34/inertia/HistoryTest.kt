@@ -88,4 +88,102 @@ class HistoryTest :
                 }
             }
         }
+
+        Given("a page that clears the history") {
+            When("Inertia visits it") {
+                val page = editUserPage(beforeRendering = { inertiaClearHistory() })
+
+                Then("the page asks the client to clear its history") {
+                    page.at("/component") shouldBe StringNode.valueOf("User/Edit")
+                    page.at("/clearHistory") shouldBe BooleanNode.TRUE
+                }
+            }
+        }
+
+        Given("a page that preserves the fragment") {
+            When("Inertia visits it") {
+                val page = editUserPage(beforeRendering = { inertiaPreserveFragment() })
+
+                Then("the page asks the client to keep the URL fragment") {
+                    page.at("/preserveFragment") shouldBe BooleanNode.TRUE
+                }
+            }
+        }
+
+        Given("a browser that keeps its session, and a page that clears the history") {
+            When("Inertia visits it") {
+                val page = inertiaApp(
+                    routes = router {
+                        GET("/") { request ->
+                            request.inertiaClearHistory()
+                            request.inertia(component = "User/Edit")
+                        }
+                    },
+                    keepsASession = true,
+                    visit = { get(path = "/", headers = inertiaVisit) },
+                ).page
+
+                Then("the page asks the client to clear its history") {
+                    page.at("/component") shouldBe StringNode.valueOf("User/Edit")
+                    page.at("/clearHistory") shouldBe BooleanNode.TRUE
+                }
+            }
+        }
+
+        Given("a browser that keeps its session, and a route that clears the history and redirects to /users") {
+            val clearsAndRedirects = router {
+                GET("/") { request ->
+                    request.inertiaClearHistory()
+                    redirectTo("/users")
+                }
+                GET("/users") { request -> request.inertia(component = "User/Edit") }
+            }
+
+            When("Inertia visits it, and the browser follows to /users") {
+                val response = inertiaApp(routes = clearsAndRedirects, keepsASession = true) {
+                    get(path = "/", headers = inertiaVisit)
+                    get(path = "/users")
+                }
+
+                Then("the page at /users asks the client to clear its history") {
+                    response.body shouldBe """<script data-page="app" type="application/json">""" +
+                        """{"component":"User\/Edit","props":{"errors":{}},"url":"\/users","version":"",""" +
+                        """"sharedProps":["errors"],"clearHistory":true}</script><div id="app"></div>"""
+                }
+            }
+
+            When("Inertia visits it, follows to /users, and visits /users again") {
+                val page = inertiaApp(routes = clearsAndRedirects, keepsASession = true) {
+                    get(path = "/", headers = inertiaVisit)
+                    get(path = "/users", headers = inertiaVisit)
+                    get(path = "/users", headers = inertiaVisit)
+                }.page
+
+                Then("the second visit does not clear the history again") {
+                    page shouldNotContainKey "clearHistory"
+                }
+            }
+        }
+
+        Given("a browser that keeps its session, and a route that preserves the fragment and redirects to /users") {
+            When("a browser visits it, then Inertia visits /users") {
+                val page = inertiaApp(
+                    routes = router {
+                        GET("/") { request ->
+                            request.inertiaPreserveFragment()
+                            redirectTo("/users")
+                        }
+                        GET("/users") { request -> request.inertia(component = "User/Edit") }
+                    },
+                    keepsASession = true,
+                ) {
+                    get(path = "/")
+                    get(path = "/users", headers = inertiaVisit)
+                }.page
+
+                Then("the page at /users asks the client to keep the URL fragment") {
+                    page.at("/preserveFragment") shouldBe BooleanNode.TRUE
+                }
+            }
+        }
     })

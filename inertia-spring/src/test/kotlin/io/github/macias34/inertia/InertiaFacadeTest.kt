@@ -26,6 +26,17 @@ class InertiaFacadeTest :
                 }
             }
 
+            When("a form flashes a message and redirects to the list") {
+                val page = visitNotes {
+                    post(path = "/notes")
+                    get(path = "/notes", headers = inertiaVisit).page
+                }
+
+                Then("the list shows the message") {
+                    page.at("/flash") shouldBe json("""{"message":"Saved"}""")
+                }
+            }
+
             When("a form sends the visitor back from a page on this site") {
                 val answer = visitNotes {
                     post(path = "/notes/back", headers = mapOf(HttpHeaders.REFERER to "http://localhost/notes"))
@@ -68,6 +79,12 @@ class InertiaFacadeTest :
 private class FacadeNotesController {
     @GetMapping("/notes")
     fun index() = Inertia.render(component = "Notes/Index") { put(key = "notes", value = listOf("one")) }
+
+    @PostMapping("/notes")
+    fun add(): String {
+        Inertia.flash(key = "message", value = "Saved")
+        return "redirect:/notes"
+    }
 
     @PostMapping("/notes/back")
     fun back(): ResponseEntity<Void> = Inertia.back()

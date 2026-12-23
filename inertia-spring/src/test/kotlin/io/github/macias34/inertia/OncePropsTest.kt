@@ -2,7 +2,6 @@ package io.github.macias34.inertia
 
 import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.matchers.shouldBe
-import org.springframework.web.servlet.function.ServerRequest
 import org.springframework.web.servlet.function.router
 import tools.jackson.databind.node.StringNode
 import kotlin.time.Duration
@@ -512,22 +511,6 @@ class OncePropsTest :
             }
         }
     })
-
-private fun userEditPage(
-    config: InertiaConfig = InertiaConfig(rootView = bodyOnlyRootView, version = { "123" }),
-    headers: Map<String, String> = emptyMap(),
-    beforeRendering: ServerRequest.() -> Unit = {},
-    props: PropsBuilder.() -> Unit,
-): ReceivedResponse = inertiaApp(
-    config = config,
-    routes = router {
-        GET("/user/123") { request ->
-            request.beforeRendering()
-            request.inertia(component = "User/Edit", props = props)
-        }
-    },
-    visit = { get(path = "/user/123", headers = mapOf("X-Inertia-Version" to "123") + headers) },
-)
 
 private fun pageWithSettings(settings: PropsBuilder.() -> Prop) = inertiaApp(
     routes = router {

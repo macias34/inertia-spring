@@ -63,9 +63,11 @@ complexity:
     excludes: ['**/test/**', '**/InertiaConfig.kt', '**/PageObject.kt']
   TooManyFunctions:
     # PropsBuilder and Prop hold one function per kind of prop.
-    # InertiaResponse overrides every servlet method through which an answer can start.
+    # InertiaResponse and PrecognitionResponse override every servlet method through which an answer can start.
+    # FlashMaps offers each flash operation on HttpServletRequest and on ServerRequest.
     # Specs and fixtures hold one helper per scenario.
-    excludes: ['**/test/**', '**/PropsBuilder.kt', '**/Prop.kt', '**/InertiaResponse.kt']
+    excludes: ['**/test/**', '**/PropsBuilder.kt', '**/Prop.kt', '**/InertiaResponse.kt', '**/PrecognitionResponse.kt',
+               '**/FlashMaps.kt']
   NamedArguments:
     # Calls with two or more arguments name them, so a call reads without opening the declaration.
     active: true

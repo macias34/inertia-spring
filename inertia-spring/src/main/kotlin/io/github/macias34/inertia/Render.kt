@@ -7,7 +7,8 @@ import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.servlet.function.ServerRequest
 import org.springframework.web.servlet.function.ServerResponse
-import tools.jackson.databind.node.JsonNodeFactory
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.node.ObjectNode
 
 private val htmlInUtf8 = MediaType(MediaType.TEXT_HTML, Charsets.UTF_8)
 
@@ -66,6 +67,7 @@ internal fun HttpServletRequest.renderPage(
     )
     val metadata = resolved.metadata
     val preservesBigIntegers = options.preservesBigIntegers ?: config.preserveBigIntegers
+    val flashed = takeFlash()
     val page = PageObject(
         component = component,
         props = if (preservesBigIntegers) resolved.props.withBigIntegersMarked() else resolved.props,
@@ -81,7 +83,10 @@ internal fun HttpServletRequest.renderPage(
         scrollProps = metadata.scrollProps,
         onceProps = metadata.onceProps,
         preserveBigIntegers = preservesBigIntegers,
+        clearHistory = flashed.clearsHistory,
         encryptHistory = options.encryptsHistory ?: config.encryptHistory,
+        flash = if (preservesBigIntegers) flashed.data.withBigIntegersMarked() else flashed.data,
+        preserveFragment = flashed.preservesFragment,
     )
 
     rememberAsPreviousUrl(component)
@@ -105,7 +110,16 @@ internal fun HttpServletRequest.renderPage(
 
 private fun HttpServletRequest.sharedByApp(config: InertiaConfig): Map<String, Prop> {
     val shared = PropsBuilder()
-    shared.put(key = "errors", value = shared.always(JsonNodeFactory.instance.objectNode()))
+    shared.put(key = "errors", value = validationErrors(config))
     config.share(shared, this)
     return shared.props
+}
+
+private fun HttpServletRequest.validationErrors(config: InertiaConfig): Prop {
+    val errors = validationErrorsOf(
+        errorBags = errorBags(),
+        allErrors = config.allErrors,
+        requestedBag = getHeader(InertiaHeaders.ERROR_BAG),
+    )
+    return eagerProp(type = object : TypeReference<ObjectNode>() {}, value = errors, loading = PropLoading.Always)
 }

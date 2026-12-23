@@ -120,6 +120,22 @@ class BigIntegerTest :
             }
         }
 
+        Given("a route that flashes big ids deep inside a list") {
+            When("Inertia visits its page while big integers are preserved") {
+                val response = pageWithBigIntegers(
+                    preserved = true,
+                    beforeRendering = {
+                        inertiaFlash(key = "created", value = mapOf("ids" to listOf(9007199254740993L, 1L)))
+                    },
+                ) {}
+
+                Then("the flashed id is sent as a marker, and the small one as a number") {
+                    response.page.at("/flash") shouldBe
+                        json("""{"created":{"ids":[{"${'$'}bigint":"9007199254740993"},1]}}""")
+                }
+            }
+        }
+
         Given("a page with a big id, in an app that does not preserve big integers") {
             When("a browser visits it") {
                 val response = inertiaApp(
@@ -150,6 +166,36 @@ class BigIntegerTest :
             }
         }
 
+        Given("a route that flashes a big id and a safe number") {
+            fun flashedIds(preserved: Boolean) = inertiaApp(
+                config = InertiaConfig(rootView = bodyOnlyRootView, preserveBigIntegers = preserved),
+                routes = router {
+                    POST("/flash-big-integer") { request ->
+                        request.inertiaFlash(key = "id", value = 900719925474099988L)
+                        request.inertiaFlash(key = "safe", value = 42)
+                        request.inertia(component = "User/Edit")
+                    }
+                },
+                visit = { post(path = "/flash-big-integer", headers = inertiaVisit) },
+            )
+
+            When("Inertia posts to it while big integers are preserved") {
+                val page = flashedIds(preserved = true).page
+
+                Then("the big id is flashed as a marker, and the safe number as a number") {
+                    page.at("/flash") shouldBe json("""{"id":{"${'$'}bigint":"900719925474099988"},"safe":42}""")
+                }
+            }
+
+            When("Inertia posts to it while big integers are not preserved") {
+                val response = flashedIds(preserved = false)
+
+                Then("the big id is flashed as a plain number") {
+                    response.body shouldContain """"flash":{"id":900719925474099988,"safe":42}"""
+                }
+            }
+        }
+
         Given("a page with a big id, in an app that preserves big integers") {
             When("Inertia visits it, and the page opts out") {
                 val response = pageWithABigId(preservedByTheApp = true) { inertiaPreserveBigIntegers(enabled = false) }
@@ -168,6 +214,27 @@ class BigIntegerTest :
 
                 Then("the HTML tells the client that big integers may be wrapped") {
                     response.body shouldContain """"preserveBigIntegers":true"""
+                }
+            }
+        }
+
+        Given("a browser that keeps its session, and a route that flashes a big id and a safe number") {
+            When("Inertia posts to it while big integers are preserved") {
+                val page = inertiaApp(
+                    config = InertiaConfig(rootView = bodyOnlyRootView, preserveBigIntegers = true),
+                    routes = router {
+                        POST("/flash-big-integer") { request ->
+                            request.inertiaFlash(key = "id", value = 900719925474099988L)
+                            request.inertiaFlash(key = "safe", value = 42)
+                            request.inertia(component = "User/Edit")
+                        }
+                    },
+                    keepsASession = true,
+                    visit = { post(path = "/flash-big-integer", headers = inertiaVisit) },
+                ).page
+
+                Then("the big id is flashed as a marker, and the safe number as a number") {
+                    page.at("/flash") shouldBe json("""{"id":{"${'$'}bigint":"900719925474099988"},"safe":42}""")
                 }
             }
         }

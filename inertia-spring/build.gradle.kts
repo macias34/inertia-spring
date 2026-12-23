@@ -25,6 +25,8 @@ kotlin {
 dependencies {
     api(platform(libs.spring.boot.dependencies))
     api(libs.spring.webmvc)
+    // PrecognitionAdvisor is an AOP advisor: an app's auto-proxy creator applies it to @Precognitive handlers.
+    api(libs.spring.aop)
     // Props are written with the app's JsonMapper, a part of InertiaConfig.
     api(libs.jackson.databind)
     implementation(libs.jackson.module.kotlin)
@@ -32,7 +34,12 @@ dependencies {
     compileOnly(libs.jakarta.servlet.api)
 
     testImplementation(libs.spring.test)
+    // Shows that a redirect keeps the cookie of a session Spring Session starts on that request.
+    testImplementation(libs.spring.session.core)
     testImplementation(libs.jakarta.servlet.api)
+    // Bean Validation for the tests of @Valid forms; the app brings its own provider.
+    testImplementation(libs.hibernate.validator)
+    testImplementation(libs.expressly)
     testImplementation(libs.logback.classic)
     testImplementation(libs.kotest.runner.junit6)
     testImplementation(libs.kotest.assertions.core)

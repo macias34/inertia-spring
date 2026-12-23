@@ -25,6 +25,20 @@ public fun HttpServletRequest.redirectBack(): ResponseEntity<Void> =
 
 public fun ServerRequest.redirectBack(): ServerResponse = servletRequest().redirectBack().asServerResponse()
 
+public fun HttpServletRequest.redirectBackWithErrors(
+    errors: Map<String, List<String>>,
+    bag: String = DEFAULT_ERROR_BAG,
+): ResponseEntity<Void> {
+    flashErrors(errors = errors, bag = bag)
+
+    return redirectBack()
+}
+
+public fun ServerRequest.redirectBackWithErrors(
+    errors: Map<String, List<String>>,
+    bag: String = DEFAULT_ERROR_BAG,
+): ServerResponse = servletRequest().redirectBackWithErrors(errors = errors, bag = bag).asServerResponse()
+
 internal fun HttpServletRequest.backUrl(): String = InertiaRequest(this).refererOnThisSite ?: previousUrl() ?: "/"
 
 private fun ResponseEntity<Void>.asServerResponse(): ServerResponse =

@@ -1,5 +1,6 @@
 package io.github.macias34.inertia
 
+import tools.jackson.databind.DeserializationFeature
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.databind.node.ArrayNode
@@ -21,7 +22,10 @@ internal class PageObject(
     val scrollProps: Map<String, ScrollPropMetadata> = emptyMap(),
     val onceProps: Map<String, OncePropMetadata> = emptyMap(),
     val preserveBigIntegers: Boolean = false,
+    val clearHistory: Boolean = false,
     val encryptHistory: Boolean = false,
+    val flash: ObjectNode = JsonNodeFactory.instance.objectNode(),
+    val preserveFragment: Boolean = false,
 )
 
 internal class ScrollPropMetadata(
@@ -34,7 +38,8 @@ internal class ScrollPropMetadata(
 
 internal class OncePropMetadata(val prop: String, val expiresAt: Long?)
 
-internal val plainJsonMapper: JsonMapper = JsonMapper.builder().build()
+internal val plainJsonMapper: JsonMapper =
+    JsonMapper.builder().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build()
 
 internal fun objectNodeOf(properties: Map<String, JsonNode>): ObjectNode =
     JsonNodeFactory.instance.objectNode().setAll(properties)
@@ -61,7 +66,10 @@ internal fun PageObject.toObjectNode(): ObjectNode = JsonNodeFactory.instance.ob
     putUnlessEmpty(name = "scrollProps", entries = scrollProps) { metadata -> metadata.toObjectNode() }
     putUnlessEmpty(name = "onceProps", entries = onceProps) { metadata -> metadata.toObjectNode() }
     putWhenOn(name = "preserveBigIntegers", flag = preserveBigIntegers)
+    putWhenOn(name = "clearHistory", flag = clearHistory)
     putWhenOn(name = "encryptHistory", flag = encryptHistory)
+    putUnlessEmpty(name = "flash", data = flash)
+    putWhenOn(name = "preserveFragment", flag = preserveFragment)
 }
 
 private fun ScrollPropMetadata.toObjectNode(): ObjectNode = JsonNodeFactory.instance.objectNode().apply {
@@ -83,6 +91,10 @@ private fun ObjectNode.putUnlessEmpty(name: String, paths: List<String>) {
 
 private fun <T> ObjectNode.putUnlessEmpty(name: String, entries: Map<String, T>, valueOf: (T) -> JsonNode) {
     if (entries.isNotEmpty()) set(name, objectNodeOf(entries.mapValues { (_, value) -> valueOf(value) }))
+}
+
+private fun ObjectNode.putUnlessEmpty(name: String, data: ObjectNode) {
+    if (!data.isEmpty) set(name, data)
 }
 
 private fun ObjectNode.putWhenOn(name: String, flag: Boolean) {

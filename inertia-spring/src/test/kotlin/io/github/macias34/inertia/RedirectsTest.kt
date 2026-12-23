@@ -242,6 +242,14 @@ class RedirectsTest :
                 }
             }
 
+            When("a precognitive request loads /users") {
+                val previousUrl = previousUrlAfter { get(path = "/users", headers = mapOf("Precognition" to "true")) }
+
+                Then("the previous URL stays /initial") {
+                    previousUrl shouldBe "http://localhost/initial"
+                }
+            }
+
             When("Inertia visits /users without saying it came over XHR") {
                 val previousUrl = previousUrlAfter { get(path = "/users", headers = inertiaVisit) }
 

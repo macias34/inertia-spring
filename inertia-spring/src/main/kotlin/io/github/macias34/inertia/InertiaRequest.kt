@@ -16,6 +16,7 @@ internal object InertiaHeaders {
     const val RESET = "X-Inertia-Reset"
     const val INFINITE_SCROLL_MERGE_INTENT = "X-Inertia-Infinite-Scroll-Merge-Intent"
     const val EXCEPT_ONCE_PROPS = "X-Inertia-Except-Once-Props"
+    const val ERROR_BAG = "X-Inertia-Error-Bag"
 }
 
 internal class InertiaRequest(private val request: HttpServletRequest) {
